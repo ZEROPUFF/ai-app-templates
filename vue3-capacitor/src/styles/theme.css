@@ -1,0 +1,18 @@
+/*
+ * Vant 4 theme mapping (spec 5.3): Vant variables are driven by the
+ * app design tokens in variables.css. No second UI library is allowed.
+ */
+:root {
+  --van-primary-color: var(--app-color-primary);
+  --van-success-color: var(--app-color-success);
+  --van-warning-color: var(--app-color-warning);
+  --van-danger-color: var(--app-color-danger);
+  --van-background: var(--app-color-background);
+  --van-background-2: var(--app-color-surface);
+  --van-text-color: var(--app-color-text);
+  --van-text-color-2: var(--app-color-text-secondary);
+  --van-border-color: var(--app-color-border);
+  --van-radius-md: var(--app-radius-md);
+  --van-radius-lg: var(--app-radius-lg);
+  --van-cell-group-inset-radius: var(--app-radius-lg);
+}

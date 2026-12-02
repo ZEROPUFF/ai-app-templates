@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ApkFactoryApp</string>
+    <string name="title_activity_main">ApkFactoryApp</string>
+    <string name="package_name">com.apkfactory.app</string>
+    <string name="custom_url_scheme">com.apkfactory.app</string>
+</resources>

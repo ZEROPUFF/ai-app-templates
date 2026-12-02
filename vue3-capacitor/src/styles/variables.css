@@ -1,0 +1,48 @@
+/*
+ * Design tokens (spec 11.4). The UI/UX agent's design.json maps onto
+ * these variables per build; names and structure stay fixed.
+ */
+:root {
+  --app-color-primary: #1989fa;
+  --app-color-success: #07c160;
+  --app-color-warning: #ff976a;
+  --app-color-danger: #ee0a24;
+  --app-color-background: #f7f8fa;
+  --app-color-surface: #ffffff;
+  --app-color-border: #ebedf0;
+  --app-color-text: #323233;
+  --app-color-text-secondary: #969799;
+
+  --app-font-size-sm: 12px;
+  --app-font-size-md: 14px;
+  --app-font-size-lg: 17px;
+
+  --app-spacing-sm: 8px;
+  --app-spacing-md: 12px;
+  --app-spacing-lg: 16px;
+
+  --app-radius-sm: 4px;
+  --app-radius-md: 8px;
+  --app-radius-lg: 12px;
+
+  /*
+   * Safe-area insets. They resolve to 0 on Android when Capacitor already
+   * insets the WebView (android.adjustMarginsForEdgeToEdge), and to the real
+   * cutout/notch values on devices/browsers that report env().
+   */
+  --app-safe-top: env(safe-area-inset-top, 0px);
+  --app-safe-right: env(safe-area-inset-right, 0px);
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-safe-left: env(safe-area-inset-left, 0px);
+}
+
+body {
+  margin: 0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, 'PingFang SC',
+    'Microsoft YaHei', Arial, sans-serif;
+  font-size: var(--app-font-size-md);
+  color: var(--app-color-text);
+  background: var(--app-color-background);
+  -webkit-font-smoothing: antialiased;
+}
