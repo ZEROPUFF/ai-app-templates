@@ -1,0 +1,26 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+*.local
+
+# Android build artifacts (the android/ project itself is kept)
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties/
+android/capacitor-cordova-android-plugins/build/
+
+# Backend (FastAPI) — 本地运行产物与虚拟环境
+backend/__pycache__/
+backend/**/__pycache__/
+backend/.pytest_cache/
+backend/.venv/
+backend/*.db
+backend/*.db-journal
+backend/.coverage
+backend/htmlcov/
+*.pyc
+
+# 生产证书不进入仓库
+deploy/nginx/certs/

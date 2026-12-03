@@ -13,6 +13,7 @@ on:
           - generated/finance/lite
           - generated/finance/standard
           - generated/finance/advanced
+          - generated/finance/advanced-online
       build_type:
         description: 'APK build type'
         required: true
@@ -48,14 +49,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # workflow_dispatch only offers the three supported directories, but the
+      # workflow_dispatch only offers the four supported directories, but the
       # value is re-validated here so no other path can ever be built.
       - name: Validate build target
         working-directory: .
         run: |
           set -euo pipefail
           case "${{ inputs.app_dir }}" in
-            generated/finance/lite|generated/finance/standard|generated/finance/advanced)
+            generated/finance/lite|generated/finance/standard|generated/finance/advanced|generated/finance/advanced-online)
               echo "build target: ${{ inputs.app_dir }}"
               ;;
             *)
@@ -70,6 +71,59 @@ jobs:
         run: |
           set -euo pipefail
           echo "slug=$(basename "${{ inputs.app_dir }}")" >> "$GITHUB_OUTPUT"
+
+      # 联网版要求显式配置 API 地址：Debug 允许 http（本机/局域网调试），
+      # Release 必须是 HTTPS，避免把明文接口地址打进生产包。
+      - name: Validate API base URL (online)
+        if: ${{ inputs.app_dir == 'generated/finance/advanced-online' }}
+        working-directory: .
+        env:
+          API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          BUILD_TYPE: ${{ inputs.build_type }}
+        run: |
+          set -euo pipefail
+          if [ -z "$API_BASE_URL" ]; then
+            echo "::error::Missing repository variable VITE_API_BASE_URL (Settings > Secrets and variables > Actions > Variables)"
+            exit 1
+          fi
+          case "$API_BASE_URL" in
+            https://*)
+              echo "API base URL: <https endpoint configured>"
+              ;;
+            http://*)
+              if [ "$BUILD_TYPE" = "release" ]; then
+                echo "::error::Release builds require an HTTPS API base URL"
+                exit 1
+              fi
+              echo "::warning::Debug build uses a non-HTTPS API base URL"
+              ;;
+            *)
+              echo "::error::VITE_API_BASE_URL must start with http:// or https://"
+              exit 1
+              ;;
+          esac
+
+      # 联网版的后端测试与前端检查在同一流水线内执行，保证前后端契约一致。
+      - name: Set up Python
+        if: ${{ inputs.app_dir == 'generated/finance/advanced-online' }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ${{ inputs.app_dir }}/backend/requirements.txt
+
+      - name: Backend tests (online)
+        if: ${{ inputs.app_dir == 'generated/finance/advanced-online' }}
+        working-directory: ${{ inputs.app_dir }}/backend
+        env:
+          DATABASE_URL: sqlite://
+          JWT_SECRET_KEY: ci-test-secret-key-0123456789abcdef
+          ENVIRONMENT: test
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m pytest
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -109,6 +163,9 @@ jobs:
         run: npm run test
 
       - name: Build web assets
+        env:
+          # 单机版忽略该变量；联网版将其编译进前端作为 API Base URL。
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
         run: npm run build
 
       - name: Sync Capacitor Android project
