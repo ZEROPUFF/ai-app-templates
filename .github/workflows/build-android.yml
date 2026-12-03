@@ -4,6 +4,15 @@ name: Build Android APK
 on:
   workflow_dispatch:
     inputs:
+      app_dir:
+        description: 'Project directory to build'
+        required: true
+        default: generated/finance/lite
+        type: choice
+        options:
+          - generated/finance/lite
+          - generated/finance/standard
+          - generated/finance/advanced
       build_type:
         description: 'APK build type'
         required: true
@@ -17,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-android-${{ github.ref }}-${{ inputs.build_type }}
+  group: build-android-${{ inputs.app_dir }}-${{ inputs.build_type }}-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -28,23 +37,46 @@ env:
 
 jobs:
   build:
-    name: Build ${{ inputs.build_type }} APK
+    name: Build ${{ inputs.app_dir }} (${{ inputs.build_type }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
       run:
-        working-directory: vue3-capacitor
+        working-directory: ${{ inputs.app_dir }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # workflow_dispatch only offers the three supported directories, but the
+      # value is re-validated here so no other path can ever be built.
+      - name: Validate build target
+        working-directory: .
+        run: |
+          set -euo pipefail
+          case "${{ inputs.app_dir }}" in
+            generated/finance/lite|generated/finance/standard|generated/finance/advanced)
+              echo "build target: ${{ inputs.app_dir }}"
+              ;;
+            *)
+              echo "::error::Unsupported project directory: ${{ inputs.app_dir }}"
+              exit 1
+              ;;
+          esac
+
+      - name: Resolve artifact name
+        id: meta
+        working-directory: .
+        run: |
+          set -euo pipefail
+          echo "slug=$(basename "${{ inputs.app_dir }}")" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: vue3-capacitor/package-lock.json
+          cache-dependency-path: ${{ inputs.app_dir }}/package-lock.json
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -104,7 +136,7 @@ jobs:
 
       - name: Prepare release signing config
         if: ${{ inputs.build_type == 'release' }}
-        working-directory: vue3-capacitor/android
+        working-directory: ${{ inputs.app_dir }}/android
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -123,7 +155,7 @@ jobs:
 
       - name: Build Debug APK
         if: ${{ inputs.build_type == 'debug' }}
-        working-directory: vue3-capacitor/android
+        working-directory: ${{ inputs.app_dir }}/android
         run: |
           set -o pipefail
           chmod +x gradlew
@@ -131,7 +163,7 @@ jobs:
 
       - name: Build Release APK
         if: ${{ inputs.build_type == 'release' }}
-        working-directory: vue3-capacitor/android
+        working-directory: ${{ inputs.app_dir }}/android
         run: |
           set -o pipefail
           chmod +x gradlew
@@ -139,7 +171,7 @@ jobs:
 
       - name: Verify APK exists
         id: apk
-        working-directory: vue3-capacitor/android
+        working-directory: ${{ inputs.app_dir }}/android
         run: |
           set -euo pipefail
           if [ "${{ inputs.build_type }}" = "release" ]; then
@@ -157,7 +189,7 @@ jobs:
 
       - name: Verify release APK signature
         if: ${{ inputs.build_type == 'release' }}
-        working-directory: vue3-capacitor/android
+        working-directory: ${{ inputs.app_dir }}/android
         run: |
           set -euo pipefail
           BUILD_TOOLS="$(ls -d "${ANDROID_HOME}/build-tools/"* | sort -V | tail -n 1)"
@@ -166,8 +198,8 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: apk-${{ inputs.build_type }}-${{ github.run_number }}
-          path: vue3-capacitor/android/app/build/outputs/apk/${{ inputs.build_type }}/*.apk
+          name: apk-${{ steps.meta.outputs.slug }}-${{ inputs.build_type }}-${{ github.run_number }}
+          path: ${{ inputs.app_dir }}/android/app/build/outputs/apk/${{ inputs.build_type }}/*.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -175,10 +207,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: build-logs-${{ inputs.build_type }}-${{ github.run_number }}
+          name: build-logs-${{ steps.meta.outputs.slug }}-${{ inputs.build_type }}-${{ github.run_number }}
           path: |
-            vue3-capacitor/android/*.log
-            vue3-capacitor/android/app/build/outputs/logs/**
+            ${{ inputs.app_dir }}/android/*.log
+            ${{ inputs.app_dir }}/android/app/build/outputs/logs/**
           if-no-files-found: warn
           retention-days: 14
 
@@ -186,9 +218,9 @@ jobs:
         if: always()
         run: |
           {
-            echo "## Android build: ${{ inputs.build_type }}"
+            echo "## Android build: ${{ inputs.app_dir }} (${{ inputs.build_type }})"
             echo ""
-            echo "- APK artifact: \`apk-${{ inputs.build_type }}-${{ github.run_number }}\`"
-            echo "- Logs artifact: \`build-logs-${{ inputs.build_type }}-${{ github.run_number }}\`"
+            echo "- APK artifact: \`apk-${{ steps.meta.outputs.slug }}-${{ inputs.build_type }}-${{ github.run_number }}\`"
+            echo "- Logs artifact: \`build-logs-${{ steps.meta.outputs.slug }}-${{ inputs.build_type }}-${{ github.run_number }}\`"
             echo "- Status: ${{ job.status }}"
           } >> "$GITHUB_STEP_SUMMARY"

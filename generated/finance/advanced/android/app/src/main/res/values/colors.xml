@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppCompat base colors referenced by @style/AppTheme.
+         colorPrimary matches the app primary token in src/styles/variables.css. -->
+    <color name="colorPrimary">#1989FA</color>
+    <color name="colorPrimaryDark">#0E6FCB</color>
+    <color name="colorAccent">#1989FA</color>
+
+    <!-- System bars: white status bar with dark icons, matching the white AppHeader. -->
+    <color name="colorStatusBar">#FFFFFF</color>
+    <color name="colorNavigationBar">#F7F8FA</color>
+</resources>

@@ -1,0 +1,100 @@
+/*
+ * Vant 4 theme mapping: Vant variables are driven by the app design tokens in
+ * variables.css. No second UI library is allowed.
+ */
+:root {
+  --van-primary-color: var(--app-color-primary);
+  --van-success-color: var(--app-color-success);
+  --van-warning-color: var(--app-color-warning);
+  --van-danger-color: var(--app-color-danger);
+  --van-background: var(--app-color-background);
+  --van-background-2: var(--app-color-surface);
+  --van-text-color: var(--app-color-text);
+  --van-text-color-2: var(--app-color-text-secondary);
+  --van-border-color: var(--app-color-border);
+  --van-radius-md: var(--app-radius-md);
+  --van-radius-lg: var(--app-radius-lg);
+  --van-cell-group-inset-radius: var(--app-radius-lg);
+  --van-tabbar-item-active-color: var(--app-color-primary);
+}
+
+/* 通用卡片：所有页面共用同一套间距与圆角。 */
+.app-card {
+  padding: var(--app-spacing-lg);
+  background: var(--app-color-surface);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-card);
+}
+
+.app-card--flush {
+  padding: var(--app-spacing-sm) var(--app-spacing-lg);
+}
+
+.app-section {
+  margin-top: var(--app-spacing-lg);
+}
+
+.app-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--app-spacing-sm);
+}
+
+.app-section__title {
+  margin: 0;
+  font-size: var(--app-font-size-md);
+  font-weight: 600;
+  color: var(--app-color-text);
+}
+
+.app-link {
+  padding: 0;
+  font-size: var(--app-font-size-sm);
+  color: var(--app-color-primary);
+  background: none;
+  border: none;
+}
+
+.app-muted {
+  font-size: var(--app-font-size-sm);
+  color: var(--app-color-text-secondary);
+}
+
+/* 横向筛选 chip 行，支持滚动避免挤压。 */
+.app-chip-row {
+  display: flex;
+  gap: var(--app-spacing-sm);
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.app-chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.app-chip {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  font-size: var(--app-font-size-sm);
+  color: var(--app-color-text-secondary);
+  background: var(--app-color-surface);
+  border: 1px solid var(--app-color-border);
+  border-radius: 999px;
+}
+
+.app-chip--active {
+  color: var(--app-color-primary);
+  font-weight: 600;
+  background: var(--app-color-primary-soft);
+  border-color: var(--app-color-primary);
+}
+
+.app-income-text {
+  color: var(--app-color-income);
+}
+
+.app-expense-text {
+  color: var(--app-color-expense);
+}
