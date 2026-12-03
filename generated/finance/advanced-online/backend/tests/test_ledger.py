@@ -162,9 +162,9 @@ def test_transfer_moves_balance_without_affecting_income_and_expense(client):
     assert created.status_code == 201
     transfer_id = created.json()["id"]
 
-    overview = client.get(
-        f"{API}/analytics/overview?month=2026-01", headers=headers
-    ).json()
+    overview_response = client.get(f"{API}/analytics/overview?month=2026-01", headers=headers)
+    assert overview_response.status_code == 200, overview_response.text
+    overview = overview_response.json()
     balances = {item["accountId"]: item["balanceCents"] for item in overview["accounts"]}
     assert balances[cash["id"]] == -20000
     assert balances[bank["id"]] == 20000

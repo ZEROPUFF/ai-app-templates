@@ -38,7 +38,7 @@ advanced-online/
 ├── backend/                # FastAPI 后端
 │   ├── app/{api,core,db,models,schemas,repositories,services}
 │   ├── alembic/            # 数据库迁移（0001_initial）
-│   ├── tests/              # Pytest（51 个本地用例 + 11 个 PostgreSQL 专属用例）
+│   ├── tests/              # Pytest（52 个本地用例 + 11 个 PostgreSQL 专属用例）
 │   ├── Dockerfile
 │   └── requirements.txt
 ├── deploy/                 # docker-compose + nginx + .env.example
@@ -113,7 +113,7 @@ cd backend && python -m pytest
 本次实际结果：
 
 - 前端：type-check 通过，lint 0 warning，**75 个用例 / 11 个文件全部通过**，Vite 构建成功。
-- 后端：**51 passed, 11 skipped**（SQLite 本地；11 个 PostgreSQL 专属用例需设置 `TEST_DATABASE_URL`）。
+- 后端：**52 passed, 11 skipped**（SQLite 本地；11 个 PostgreSQL 专属用例需设置 `TEST_DATABASE_URL`）。
 - 迁移：`alembic check` 无差异。
 - 浏览器人工验证：注册、记账、退出重登数据保留、第二账号不可见第一账号数据、周期账单重复调用不重复生成。
 

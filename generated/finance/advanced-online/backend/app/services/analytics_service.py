@@ -5,7 +5,7 @@
 
 from calendar import monthrange
 
-from sqlalchemy import func, select
+from sqlalchemy import func, literal_column, select
 from sqlalchemy.orm import Session
 
 from app.models import Account, Transaction, Transfer
@@ -47,9 +47,14 @@ def _monthly_series(
     db: Session, user_id: str, months: list[str], account_id: str | None
 ) -> list[dict]:
     start, end = f"{months[0]}-01", _month_end(months[-1])
+    # PostgreSQL 要求 GROUP BY 表达式与 SELECT 表达式在语法树上完全一致。
+    # 若这里重复创建 func.substr(...)，参数占位符会不同（$1/$2 与 $3/$4），
+    # PostgreSQL 会判定 SELECT 中的 substr 未参与分组并报错；SQLite 则不会。
+    # 因此用 literal_column 固定字面量，确保两处渲染成完全相同的表达式。
+    month_expr = func.substr(Transaction.date, literal_column("1"), literal_column("7"))
     stmt = (
         select(
-            func.substr(Transaction.date, 1, 7),
+            month_expr,
             Transaction.type,
             func.coalesce(func.sum(Transaction.amount_cents), 0),
         )
@@ -58,7 +63,7 @@ def _monthly_series(
             Transaction.date >= start,
             Transaction.date <= end,
         )
-        .group_by(func.substr(Transaction.date, 1, 7), Transaction.type)
+        .group_by(month_expr, Transaction.type)
     )
     if account_id:
         stmt = stmt.where(Transaction.account_id == account_id)

@@ -61,10 +61,10 @@ python -m pytest
 实际输出（本地 SQLite，`--tb=short` 截取统计行）：
 
 ```text
-51 passed, 11 skipped in 7.20s
+52 passed, 11 skipped in 7.39s
 ```
 
-- 51 个用例在 SQLite 内存库通过。
+- 52 个用例在 SQLite 内存库通过。
 - 11 个 PostgreSQL 专属集成用例因未设置 `TEST_DATABASE_URL` 被跳过（不会用 SQLite 结果代替）。
 - 按文件分布：
 
@@ -99,9 +99,10 @@ python -m pytest
 - 停用的规则、未来起始月份的规则不生成。
 - 周期规则 CRUD。
 
-### 3.4 分析（`test_analytics.py`，1 个）
+### 3.4 分析（`test_analytics.py`，2 个）
 
 - `GET /analytics/overview` 的月度序列、汇总、分类占比、账户余额、总资产、预算进度均来自真实账单。
+- 回归保护：编译 PostgreSQL 方言 SQL，断言月度序列的 `GROUP BY substr(transactions.date, 1, 7)` 与 SELECT 使用完全相同的字面量表达式，防止再次出现参数占位符不一致导致 PostgreSQL 分组错误。
 
 ### 3.5 备份（`test_backup.py`，5 个）
 

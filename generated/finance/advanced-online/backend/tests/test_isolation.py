@@ -177,7 +177,11 @@ def test_owner_data_still_intact_after_attacks(client):
     assert detail.status_code == 200
     assert detail.json()["amountCents"] == 12345
 
-    overview = client.get(f"{API}/analytics/overview?month=2026-01", headers=owner_headers).json()
+    overview_response = client.get(
+        f"{API}/analytics/overview?month=2026-01", headers=owner_headers
+    )
+    assert overview_response.status_code == 200, overview_response.text
+    overview = overview_response.json()
     assert overview["totals"]["expenseCents"] == 12345
     # 支出使总资产减少；转账只在两个账户之间移动，不改变总资产。
     assert overview["totalAssetsCents"] == -12345
