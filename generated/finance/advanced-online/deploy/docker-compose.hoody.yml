@@ -1,0 +1,82 @@
+# Hoody Computer 专用部署配置（Debian 13）
+#
+# 与 deploy/docker-compose.yml 的区别：
+# - 不启动 Nginx，HTTPS 由 Hoody 自带 Proxy 提供；
+# - API 端口映射到 Hoody Computer 的 8000，供 Hoody Proxy Alias 转发；
+# - 仅保留 PostgreSQL 16 + FastAPI 两个服务。
+#
+# 使用方式（在 deploy 目录）：
+#   docker compose --env-file .env.hoody -f docker-compose.hoody.yml up -d --build
+
+name: finance-advanced-online-hoody
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - finance
+    # 关键安全约束：不映射 5432，数据库只能通过 Docker 内部网络访问。
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS:-[]}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
+    ports:
+      # 仅暴露 API；Hoody Hub 会为该 HTTP 8000 创建 HTTPS Proxy Alias。
+      - "8000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - finance
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+
+volumes:
+  pgdata:
+
+networks:
+  finance:
+    driver: bridge
