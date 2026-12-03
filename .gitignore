@@ -15,6 +15,7 @@ npm-debug.log*
 .env.*
 !.env.example
 !generated/finance/advanced-online/deploy/.env.hoody.example
+!generated/finance/advanced-online/.env.production
 *.jks
 *.keystore
 *.p12
